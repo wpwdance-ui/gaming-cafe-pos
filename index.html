@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Café POS">
+<meta name="theme-color" content="#111827">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Gaming Café — ยอดขาย</title>
+<style>
+  :root {
+    --bg: #111827;
+    --bg2: #1f2937;
+    --bg3: #374151;
+    --border: #374151;
+    --text: #f9fafb;
+    --text2: #9ca3af;
+    --text3: #6b7280;
+    --blue: #3b82f6;
+    --blue-bg: #1e3a5f;
+    --amber: #f59e0b;
+    --amber-bg: #3d2c0a;
+    --green: #22c55e;
+    --green-bg: #14401f;
+    --purple: #a78bfa;
+    --purple-bg: #2e1f5e;
+    --red: #f87171;
+    --red-bg: #3d1515;
+    --coral: #fb923c;
+    --coral-bg: #3d1f0a;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100dvh; }
+
+  /* NAV */
+  .nav { display: flex; background: var(--bg2); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+  .nav-btn { flex: 1; padding: 14px 8px 12px; background: none; border: none; color: var(--text2); font-size: 11px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; transition: color .15s; }
+  .nav-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-btn.active { color: var(--blue); }
+  .nav-btn.active svg { stroke: var(--blue); }
+
+  /* PAGES */
+  .page { display: none; padding: 16px; max-width: 600px; margin: 0 auto; padding-bottom: 24px; }
+  .page.active { display: block; }
+
+  /* CARDS */
+  .card { background: var(--bg2); border-radius: var(--radius); border: 1px solid var(--border); padding: 16px; margin-bottom: 12px; }
+  .card-title { font-size: 13px; color: var(--text2); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+
+  /* METRICS */
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .metric { background: var(--bg2); border-radius: var(--radius); border: 1px solid var(--border); padding: 14px; }
+  .metric.full { grid-column: 1 / -1; }
+  .metric-lbl { font-size: 11px; color: var(--text2); margin-bottom: 6px; }
+  .metric-val { font-size: 24px; font-weight: 600; color: var(--text); }
+  .metric-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+  .badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 500; }
+  .badge-up { background: var(--green-bg); color: var(--green); }
+  .badge-dn { background: var(--red-bg); color: var(--red); }
+
+  /* CAT CARDS */
+  .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .cat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+  .cat-icon { font-size: 22px; margin-bottom: 6px; }
+  .cat-name { font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+  .cat-val { font-size: 18px; font-weight: 600; }
+  .cat-pct { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .prog { width: 100%; height: 4px; background: var(--bg3); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 2px; transition: width .3s; }
+
+  /* TABS */
+  .tabs { display: flex; background: var(--bg3); border-radius: var(--radius-sm); padding: 3px; gap: 3px; margin-bottom: 14px; }
+  .tab { flex: 1; padding: 8px; border-radius: 6px; border: none; background: transparent; color: var(--text2); font-size: 13px; cursor: pointer; transition: all .15s; }
+  .tab.active { background: var(--bg2); color: var(--text); }
+
+  /* FORM */
+  .form-section { margin-bottom: 14px; }
+  .form-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; display: block; }
+  .menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .menu-btn { padding: 12px 8px; border-radius: var(--radius-sm); border: 1.5px solid var(--border); background: var(--bg2); color: var(--text); font-size: 13px; cursor: pointer; text-align: center; transition: all .15s; line-height: 1.3; }
+  .menu-btn .price { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .menu-btn.selected { border-color: var(--blue); background: var(--blue-bg); color: var(--text); }
+  .cat-selector { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .cat-sel-btn { padding: 12px 6px; border-radius: var(--radius-sm); border: 1.5px solid var(--border); background: var(--bg2); color: var(--text2); font-size: 12px; cursor: pointer; text-align: center; transition: all .15s; }
+  .cat-sel-btn .cicon { font-size: 20px; display: block; margin-bottom: 4px; }
+  .cat-sel-btn.active { border-color: var(--blue); color: var(--text); background: var(--blue-bg); }
+
+  /* TIME ROW */
+  .time-row { display: flex; gap: 8px; align-items: center; }
+  .time-row input[type=time] { flex: 1; padding: 10px 12px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-size: 15px; }
+  .time-sep { color: var(--text2); font-size: 13px; }
+  .time-badge { background: var(--blue-bg); color: var(--blue); font-size: 12px; padding: 6px 12px; border-radius: var(--radius-sm); margin-top: 8px; display: none; text-align: center; }
+
+  /* AMT */
+  .amt-display { background: var(--bg3); border-radius: var(--radius-sm); padding: 14px 16px; text-align: center; margin-bottom: 12px; }
+  .amt-display .amt-label { font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+  .amt-display .amt-val { font-size: 28px; font-weight: 700; color: var(--green); }
+  .inp { width: 100%; padding: 12px 14px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-size: 16px; }
+  .inp:focus { outline: none; border-color: var(--blue); }
+
+  /* BTN */
+  .btn-primary { width: 100%; padding: 16px; background: var(--blue); border: none; border-radius: var(--radius); color: white; font-size: 16px; font-weight: 600; cursor: pointer; transition: opacity .15s; margin-top: 4px; }
+  .btn-primary:active { opacity: .8; }
+  .btn-primary:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* TX LIST */
+  .tx-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .tx-item:last-child { border-bottom: none; }
+  .tx-dot { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .tx-info { flex: 1; min-width: 0; }
+  .tx-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tx-meta { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .tx-amt { font-size: 15px; font-weight: 600; color: var(--green); flex-shrink: 0; }
+
+  /* CHART */
+  .chart-wrap { position: relative; width: 100%; height: 200px; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--green-bg); color: var(--green); border: 1px solid var(--green); padding: 10px 20px; border-radius: 100px; font-size: 14px; font-weight: 500; opacity: 0; transition: all .25s; pointer-events: none; z-index: 999; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* LOADING */
+  .loading { text-align: center; padding: 40px; color: var(--text2); }
+
+  /* SYNC indicator */
+  .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; margin-left: 6px; }
+  .sync-dot.syncing { background: var(--amber); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .page-header h2 { font-size: 18px; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nav-btn active" onclick="showPage('pos',this)">
+    <svg viewBox="0 0 24 24"><path d="M12 2l2 7h7l-5.5 4 2 7L12 16l-5.5 4 2-7L3 9h7z"/></svg>
+    บันทึก
+  </button>
+  <button class="nav-btn" onclick="showPage('dash',this)">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    แดชบอร์ด
+  </button>
+  <button class="nav-btn" onclick="showPage('history',this)">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+    ประวัติ
+  </button>
+</nav>
+
+<!-- POS PAGE -->
+<div class="page active" id="page-pos">
+  <div class="page-header">
+    <h2>บันทึกยอดขาย</h2>
+    <span id="sync-indicator" class="sync-dot"></span>
+  </div>
+
+  <!-- Category selector -->
+  <div class="cat-selector">
+    <button class="cat-sel-btn active" onclick="selectCat('game',this)"><span class="cicon">🎮</span>เช่าเกม</button>
+    <button class="cat-sel-btn" onclick="selectCat('fry',this)"><span class="cicon">🍟</span>ของทอด</button>
+    <button class="cat-sel-btn" onclick="selectCat('food',this)"><span class="cicon">🍚</span>อาหาร</button>
+    <button class="cat-sel-btn" onclick="selectCat('drink',this)"><span class="cicon">🧋</span>เครื่องดื่ม</button>
+    <button class="cat-sel-btn" onclick="selectCat('delivery',this)"><span class="cicon">📦</span>Delivery</button>
+  </div>
+
+  <!-- Game section -->
+  <div id="sec-game" class="form-section">
+    <div class="form-label">เลือกเครื่อง</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+      <button class="menu-btn selected" onclick="selectSubcat('ps5',this)" id="sub-ps5">
+        🎮 PS5
+      </button>
+      <button class="menu-btn" onclick="selectSubcat('switch',this)" id="sub-switch">
+        🕹️ Nintendo Switch
+      </button>
+    </div>
+    <div class="form-label">ช่วงเวลาเช่า</div>
+    <div class="time-row">
+      <input type="time" id="time-start" oninput="updateTimeBadge()">
+      <span class="time-sep">ถึง</span>
+      <input type="time" id="time-end" oninput="updateTimeBadge()">
+    </div>
+    <div class="time-badge" id="time-badge"></div>
+    <div style="margin-top:12px">
+      <div class="form-label">ยอด (บาท)</div>
+      <input class="inp" type="number" id="game-amt" placeholder="เช่น 90" inputmode="decimal">
+    </div>
+  </div>
+
+  <!-- Fry section -->
+  <div id="sec-fry" class="form-section" style="display:none">
+    <div class="form-label">เลือกเมนู</div>
+    <div class="menu-grid" id="fry-grid"></div>
+  </div>
+
+  <!-- Food section -->
+  <div id="sec-food" class="form-section" style="display:none">
+    <div class="form-label">เลือกเมนู</div>
+    <div class="menu-grid" id="food-grid"></div>
+  </div>
+
+  <!-- Drink section -->
+  <div id="sec-drink" class="form-section" style="display:none">
+    <div class="form-label">ยอด (บาท)</div>
+    <input class="inp" type="number" id="drink-amt" placeholder="เช่น 50" inputmode="decimal" style="margin-bottom:10px">
+    <div class="form-label">หมายเหตุ (ไม่บังคับ)</div>
+    <input class="inp" type="text" id="drink-note" placeholder="เช่น โอเลี้ยง 2 แก้ว">
+  </div>
+
+  <!-- Delivery section -->
+  <div id="sec-delivery" class="form-section" style="display:none">
+    <div class="form-label">ยอด (บาท)</div>
+    <input class="inp" type="number" id="delivery-amt" placeholder="เช่น 150" inputmode="decimal" style="margin-bottom:10px">
+    <div class="form-label">หมายเหตุ (ไม่บังคับ)</div>
+    <input class="inp" type="text" id="delivery-note" placeholder="เช่น GrabFood">
+  </div>
+
+  <!-- Amount display -->
+  <div class="amt-display" id="amt-display" style="display:none">
+    <div class="amt-label">ยอดที่จะบันทึก</div>
+    <div class="amt-val" id="amt-preview">฿0</div>
+  </div>
+
+  <button class="btn-primary" id="btn-save" onclick="saveSale()">💾 บันทึก</button>
+</div>
+
+<!-- DASHBOARD PAGE -->
+<div class="page" id="page-dash">
+  <div class="page-header">
+    <h2>แดชบอร์ด</h2>
+    <div class="tabs" style="margin:0;width:auto">
+      <button class="tab active" onclick="switchDashTab('daily',this)">วันนี้</button>
+      <button class="tab" onclick="switchDashTab('monthly',this)">เดือนนี้</button>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric full">
+      <div class="metric-lbl">ยอดรวม</div>
+      <div class="metric-val" id="d-total">฿0</div>
+      <div class="metric-sub" id="d-diff"></div>
+    </div>
+  </div>
+
+  <div class="cat-grid" id="d-cats"></div>
+
+  <div class="card">
+    <div class="card-title">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      <span id="chart-title">ยอด 7 วันล่าสุด</span>
+    </div>
+    <div class="chart-wrap"><canvas id="dash-chart" role="img" aria-label="กราฟยอดขาย"></canvas></div>
+  </div>
+</div>
+
+<!-- HISTORY PAGE -->
+<div class="page" id="page-history">
+  <div class="page-header">
+    <h2>ประวัติรายการ</h2>
+  </div>
+  <div id="history-list"><div class="loading">กำลังโหลด...</div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBzub_SFYg0w7Lg0bEWBTAKVjHDBnP8QeY",
+  authDomain: "gaming-cafe-lopburi.firebaseapp.com",
+  projectId: "gaming-cafe-lopburi",
+  storageBucket: "gaming-cafe-lopburi.firebasestorage.app",
+  messagingSenderId: "41205647620",
+  appId: "1:41205647620:web:33ccff31b7c0ae1000a851"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// ---- DATA ----
+const CATS = {
+  game:     { label: 'เช่าเกม',    icon: '🎮', color: '#3b82f6' },
+  fry:      { label: 'ของทอด',    icon: '🍟', color: '#f59e0b' },
+  food:     { label: 'อาหาร',     icon: '🍚', color: '#fb923c' },
+  drink:    { label: 'เครื่องดื่ม', icon: '🧋', color: '#22c55e' },
+  delivery: { label: 'Delivery',  icon: '📦', color: '#a78bfa' }
+};
+
+const FRY_MENU = [
+  { val: 'nugget',     label: 'นักเก็ต',        price: 59 },
+  { val: 'popcorn',   label: 'ไก่ป๊อป',         price: 59 },
+  { val: 'fries',     label: 'เฟรนช์ฟราย',      price: 49 },
+  { val: 'cheeseball',label: 'ชีสบอล',          price: 89 },
+  { val: 'cheeststick',label: 'ชีทสติ๊ก',       price: 79 },
+  { val: 'cartilage', label: 'เอ็นข้อไก่',      price: 59 }
+];
+
+const FOOD_MENU = [
+  { val: 'kaprow',   label: 'กระเพราคุณแม่',              price: 49 },
+  { val: 'sliced',   label: 'หมูสไลด์ไข่ออนเซ็น', price: 79 },
+  { val: 'tonkatsu', label: 'ไก่ทอดทงคัตสึ',          price: 59 }
+];
+
+// ---- STATE ----
+let currentCat = 'game';
+let selectedSubcat = 'ps5';
+let selectedFry = null;
+let selectedFood = null;
+let allSales = [];
+let dashTab = 'daily';
+let chartInst = null;
+
+// ---- BUILD MENUS ----
+function buildMenuGrid(items, gridId, onSelect) {
+  const grid = document.getElementById(gridId);
+  grid.innerHTML = items.map(item => `
+    <button class="menu-btn" onclick="(${onSelect.toString()})('${item.val}', this)" id="menu-${item.val}">
+      ${item.label}
+      <div class="price">฿${item.price}</div>
+    </button>
+  `).join('');
+}
+
+buildMenuGrid(FRY_MENU, 'fry-grid', function(val, btn) {
+  document.querySelectorAll('#fry-grid .menu-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedFry = val;
+  updateAmtPreview();
+});
+
+buildMenuGrid(FOOD_MENU, 'food-grid', function(val, btn) {
+  document.querySelectorAll('#food-grid .menu-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedFood = val;
+  updateAmtPreview();
+});
+
+// expose globals
+window.selectCat = function(cat, btn) {
+  currentCat = cat;
+  document.querySelectorAll('.cat-sel-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  ['game','fry','food','drink','delivery'].forEach(c => {
+    document.getElementById('sec-'+c).style.display = c === cat ? 'block' : 'none';
+  });
+  selectedFry = null; selectedFood = null;
+  document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('amt-display').style.display = 'none';
+  updateAmtPreview();
+};
+
+window.selectSubcat = function(sub, btn) {
+  selectedSubcat = sub;
+  document.getElementById('sub-ps5').classList.toggle('selected', sub === 'ps5');
+  document.getElementById('sub-switch').classList.toggle('selected', sub === 'switch');
+};
+
+window.updateTimeBadge = function() {
+  const s = document.getElementById('time-start').value;
+  const e = document.getElementById('time-end').value;
+  const badge = document.getElementById('time-badge');
+  if (!s || !e) { badge.style.display = 'none'; return; }
+  const [sh,sm] = s.split(':').map(Number);
+  const [eh,em] = e.split(':').map(Number);
+  const diff = (eh*60+em) - (sh*60+sm);
+  if (diff <= 0) { badge.style.display = 'none'; return; }
+  const h = Math.floor(diff/60), m = diff%60;
+  const dur = h > 0 ? (h+' ชม.'+(m > 0 ? ' '+m+' น.' : '')) : (m+' น.');
+  badge.textContent = '⏱ ' + s + ' – ' + e + '  (' + dur + ')';
+  badge.style.display = 'block';
+};
+
+function updateAmtPreview() {
+  const display = document.getElementById('amt-display');
+  const preview = document.getElementById('amt-preview');
+  if (currentCat === 'fry' && selectedFry) {
+    const item = FRY_MENU.find(f => f.val === selectedFry);
+    if (item) { preview.textContent = '฿' + item.price; display.style.display = 'block'; return; }
+  }
+  if (currentCat === 'food' && selectedFood) {
+    const item = FOOD_MENU.find(f => f.val === selectedFood);
+    if (item) { preview.textContent = '฿' + item.price; display.style.display = 'block'; return; }
+  }
+  display.style.display = 'none';
+}
+
+window.saveSale = async function() {
+  const btn = document.getElementById('btn-save');
+  let sale = { cat: currentCat, ts: Timestamp.now() };
+
+  if (currentCat === 'game') {
+    const amt = parseFloat(document.getElementById('game-amt').value);
+    if (!amt || amt <= 0) { showToast('⚠️ กรุณาใส่ยอด'); return; }
+    sale.subcat = selectedSubcat;
+    sale.timeStart = document.getElementById('time-start').value || null;
+    sale.timeEnd = document.getElementById('time-end').value || null;
+    sale.amt = amt;
+    sale.note = '';
+  } else if (currentCat === 'fry') {
+    if (!selectedFry) { showToast('⚠️ เลือกเมนูก่อน'); return; }
+    const item = FRY_MENU.find(f => f.val === selectedFry);
+    sale.subcat = selectedFry;
+    sale.amt = item.price;
+    sale.note = item.label;
+  } else if (currentCat === 'food') {
+    if (!selectedFood) { showToast('⚠️ เลือกเมนูก่อน'); return; }
+    const item = FOOD_MENU.find(f => f.val === selectedFood);
+    sale.subcat = selectedFood;
+    sale.amt = item.price;
+    sale.note = item.label;
+  } else if (currentCat === 'drink') {
+    const amt = parseFloat(document.getElementById('drink-amt').value);
+    if (!amt || amt <= 0) { showToast('⚠️ กรุณาใส่ยอด'); return; }
+    sale.amt = amt;
+    sale.note = document.getElementById('drink-note').value.trim();
+  } else if (currentCat === 'delivery') {
+    const amt = parseFloat(document.getElementById('delivery-amt').value);
+    if (!amt || amt <= 0) { showToast('⚠️ กรุณาใส่ยอด'); return; }
+    sale.amt = amt;
+    sale.note = document.getElementById('delivery-note').value.trim();
+  }
+
+  btn.disabled = true;
+  setSyncing(true);
+  try {
+    await addDoc(collection(db, 'sales'), sale);
+    showToast('✅ บันทึกแล้ว ฿' + sale.amt);
+    // reset
+    document.getElementById('game-amt').value = '';
+    document.getElementById('time-start').value = '';
+    document.getElementById('time-end').value = '';
+    document.getElementById('time-badge').style.display = 'none';
+    document.getElementById('drink-amt').value = '';
+    document.getElementById('drink-note').value = '';
+    document.getElementById('delivery-amt').value = '';
+    document.getElementById('delivery-note').value = '';
+    selectedFry = null; selectedFood = null;
+    document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('selected'));
+    document.getElementById('amt-display').style.display = 'none';
+  } catch(e) {
+    showToast('❌ บันทึกไม่สำเร็จ');
+  }
+  btn.disabled = false;
+  setSyncing(false);
+};
+
+// ---- REALTIME LISTENER ----
+const q = query(collection(db, 'sales'), orderBy('ts', 'desc'));
+onSnapshot(q, snap => {
+  allSales = snap.docs.map(d => ({ id: d.id, ...d.data(), tsMs: d.data().ts?.toMillis?.() || Date.now() }));
+  renderDash();
+  renderHistory();
+  setSyncing(false);
+});
+
+// ---- DASHBOARD ----
+function dateKey(ms) { return new Date(ms).toISOString().slice(0,10); }
+function monthKey(ms) { return new Date(ms).toISOString().slice(0,7); }
+function fmtMoney(v) { return '฿' + Math.round(v).toLocaleString(); }
+function pad(n) { return String(n).padStart(2,'0'); }
+
+window.switchDashTab = function(tab, btn) {
+  dashTab = tab;
+  document.querySelectorAll('#page-dash .tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderDash();
+};
+
+function renderDash() {
+  const today = dateKey(Date.now());
+  const thisMonth = monthKey(Date.now());
+  const relevant = allSales.filter(s => dashTab === 'daily' ? dateKey(s.tsMs) === today : monthKey(s.tsMs) === thisMonth);
+  const total = relevant.reduce((a,s) => a + s.amt, 0);
+
+  const prevKey = dashTab === 'daily' ? dateKey(Date.now()-86400000) : monthKey(new Date(new Date().setMonth(new Date().getMonth()-1)));
+  const prevTotal = allSales.filter(s => (dashTab === 'daily' ? dateKey(s.tsMs) : monthKey(s.tsMs)) === prevKey).reduce((a,s) => a+s.amt, 0);
+  const diff = prevTotal > 0 ? Math.round((total-prevTotal)/prevTotal*100) : null;
+
+  document.getElementById('d-total').textContent = fmtMoney(total);
+  document.getElementById('d-diff').innerHTML = diff != null
+    ? `<span class="badge ${diff >= 0 ? 'badge-up' : 'badge-dn'}">${diff >= 0 ? '+' : ''}${diff}%</span> vs ${dashTab === 'daily' ? 'เมื่อวาน' : 'เดือนก่อน'}`
+    : '';
+
+  document.getElementById('d-cats').innerHTML = Object.keys(CATS).map(cat => {
+    const v = relevant.filter(s => s.cat === cat).reduce((a,s) => a+s.amt, 0);
+    const pct = total > 0 ? Math.round(v/total*100) : 0;
+    return `<div class="cat-card">
+      <div class="cat-icon">${CATS[cat].icon}</div>
+      <div class="cat-name">${CATS[cat].label}</div>
+      <div class="cat-val">${fmtMoney(v)}</div>
+      <div class="cat-pct">${pct}%</div>
+      <div class="prog"><div class="prog-fill" style="width:${pct}%;background:${CATS[cat].color}"></div></div>
+    </div>`;
+  }).join('');
+
+  // Chart
+  if (dashTab === 'daily') {
+    document.getElementById('chart-title').textContent = 'ยอด 7 วันล่าสุด';
+    const days = []; for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(dateKey(d));}
+    const labels = days.map(d => { const dt=new Date(d); return dt.getDate()+'/'+(dt.getMonth()+1); });
+    drawChart(labels, Object.keys(CATS).map(cat => ({
+      label: CATS[cat].label, backgroundColor: CATS[cat].color,
+      data: days.map(d => allSales.filter(s => dateKey(s.tsMs)===d && s.cat===cat).reduce((a,s)=>a+s.amt,0))
+    })));
+  } else {
+    document.getElementById('chart-title').textContent = 'ยอด 6 เดือนล่าสุด';
+    const months = []; for(let i=5;i>=0;i--){const d=new Date();d.setMonth(d.getMonth()-i);months.push(monthKey(d));}
+    const labels = months.map(m => { const [y,mo]=m.split('-'); return mo+'/'+y.slice(2); });
+    drawChart(labels, Object.keys(CATS).map(cat => ({
+      label: CATS[cat].label, backgroundColor: CATS[cat].color,
+      data: months.map(m => allSales.filter(s => monthKey(s.tsMs)===m && s.cat===cat).reduce((a,s)=>a+s.amt,0))
+    })));
+  }
+}
+
+function drawChart(labels, datasets) {
+  if (chartInst) { chartInst.destroy(); chartInst = null; }
+  chartInst = new Chart(document.getElementById('dash-chart'), {
+    type: 'bar', data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { stacked: true, grid: { display: false }, ticks: { color: '#6b7280', font: { size: 11 }, autoSkip: false, maxRotation: 0 } },
+        y: { stacked: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#6b7280', font: { size: 11 }, callback: v => '฿'+Math.round(v).toLocaleString() } }
+      }
+    }
+  });
+}
+
+// ---- HISTORY ----
+function renderHistory() {
+  const list = document.getElementById('history-list');
+  if (allSales.length === 0) { list.innerHTML = '<div class="loading">ยังไม่มีรายการ</div>'; return; }
+
+  let html = '';
+  let lastDate = '';
+  const recent = allSales.slice(0, 50);
+
+  recent.forEach(s => {
+    const dk = dateKey(s.tsMs);
+    if (dk !== lastDate) {
+      const dt = new Date(s.tsMs);
+      const dayStr = dt.toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' });
+      html += `<div style="font-size:12px;color:var(--text3);padding:12px 0 6px;font-weight:500">${dayStr}</div>`;
+      lastDate = dk;
+    }
+
+    const cat = CATS[s.cat] || { label: s.cat, icon: '?', color: '#888' };
+    let detail = '';
+    if (s.cat === 'game') {
+      const sub = s.subcat === 'ps5' ? 'PS5' : 'Switch';
+      const t = s.timeStart && s.timeEnd ? ` · ${s.timeStart}–${s.timeEnd}` : '';
+      detail = sub + t;
+    } else {
+      detail = s.note || cat.label;
+    }
+
+    const time = new Date(s.tsMs);
+    const timeStr = pad(time.getHours()) + ':' + pad(time.getMinutes());
+
+    html += `<div class="tx-item">
+      <div class="tx-dot" style="background:${cat.color}22">${cat.icon}</div>
+      <div class="tx-info">
+        <div class="tx-name">${detail}</div>
+        <div class="tx-meta">${cat.label} · ${timeStr}</div>
+      </div>
+      <div class="tx-amt">${fmtMoney(s.amt)}</div>
+    </div>`;
+  });
+
+  list.innerHTML = html;
+}
+
+// ---- UTILS ----
+window.showPage = function(page, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  btn.classList.add('active');
+  if (page === 'dash') renderDash();
+  if (page === 'history') renderHistory();
+};
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function setSyncing(v) {
+  document.getElementById('sync-indicator').classList.toggle('syncing', v);
+}
+</script>
+
+<!-- PWA Service Worker -->
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
